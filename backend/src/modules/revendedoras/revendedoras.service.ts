@@ -24,6 +24,7 @@ import { ProveedorService } from '../../proveedor/proveedor.service';
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { InventarioProveedorService } from '../cuentas/inventario-proveedor.service';
 import { normalizarServicios } from '../../proveedor/servicios.util';
+import { construirResumenServicios, ServicioContado } from '../cuentas/servicios-resumen.util';
 import { ImportarCuentasExternasDto } from './dto/cuenta-externa.dto';
 import {
   finMesArgentina,
@@ -166,6 +167,8 @@ export class RevendedorasService {
       this.conteosComerciales(query),
     ]);
 
+    const packs = await this.packsPorEmpresa(empresas.map((empresa) => empresa.id));
+
     const data = empresas.map((empresa) => {
       const conteo = conteos.get(empresa.id);
       const totalCuentas = conteo?.totalCuentas ?? empresa._count.cuentas;
@@ -191,6 +194,9 @@ export class RevendedorasService {
           : null,
         cantidad_cuentas: totalCuentas,
         cantidad_clientes: empresa._count.clientesFinales,
+        // Desglose por pack. Usa el total de Cuentas de la empresa (mismo criterio
+        // que `cantidad_cuentas`), no sólo las activas.
+        packs: packs.get(empresa.id) ?? [],
         cuentas_max_crear_mensual: empresa.cuentasMaxCrearMensual,
         // Dispositivos sincronizados (sin contar dados de baja).
         dispositivos: conteo?.dispositivos ?? 0,
@@ -272,6 +278,34 @@ export class RevendedorasService {
           dispositivos: Number(fila.dispositivos),
         },
       ]),
+    );
+  }
+
+  /**
+   * Desglose de Cuentas por pack para el listado de Empresas.
+   *
+   * Agrupa directamente en la base (una fila por empresa + firma de servicios) y
+   * reparte los conteos en memoria. Cuenta todas las Cuentas de la empresa, para
+   * que coincida con la columna "Cuentas" del mismo listado.
+   */
+  private async packsPorEmpresa(ids: string[]): Promise<Map<string, ServicioContado[]>> {
+    if (ids.length === 0) return new Map();
+
+    const firmas = await this.prisma.db.cuenta.groupBy({
+      by: ['empresaRevendedoraId', 'servicios'],
+      where: { empresaRevendedoraId: { in: ids } },
+      _count: { _all: true },
+    });
+
+    const agrupadas = new Map<string, Array<{ servicios: string; cuentas: number }>>();
+    for (const firma of firmas) {
+      const lista = agrupadas.get(firma.empresaRevendedoraId) ?? [];
+      lista.push({ servicios: firma.servicios, cuentas: firma._count._all });
+      agrupadas.set(firma.empresaRevendedoraId, lista);
+    }
+
+    return new Map(
+      ids.map((id) => [id, construirResumenServicios(agrupadas.get(id) ?? []).servicios]),
     );
   }
 

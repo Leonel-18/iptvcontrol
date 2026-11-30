@@ -4,11 +4,12 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api, descargarCsv, type Paginado } from '@/lib/api';
 import { useSesion } from '@/lib/session';
 import { formatearFecha } from '@/lib/utils';
-import type { Account } from '@/lib/types';
+import type { Account, ServiceSummary } from '@/lib/types';
 import { accountModality } from '@/lib/account-modality';
 import { accountStatusLabels } from '@/i18n/entityLabels';
 import { AccountStatusBadge, CopyableId, ExportCsvButton, PageHeader } from '@/components/common';
 import { CapacityMeter } from '@/components/CapacityMeter';
+import { ServiceBadges, ServiceSummaryTable } from '@/components/ServiceSummaryTable';
 import { Badge, Card, EmptyState, Input } from '@/components/ui/primitives';
 import { Select } from '@/components/ui/overlays';
 import { Paginacion, Table, TableSkeleton, TBody, TD, TH, THead, TR } from '@/components/ui/table';
@@ -31,6 +32,7 @@ export const AccountList = () => {
   const estado = params.get('status') ?? 'activa';
   const busqueda = params.get('q') ?? '';
   const resellerId = params.get('reseller_id') ?? '';
+  const servicio = params.get('servicio') ?? '';
 
   const filtros = {
     page: pagina,
@@ -38,11 +40,25 @@ export const AccountList = () => {
     status: estado === 'todas' ? undefined : estado,
     q: busqueda || undefined,
     reseller_id: resellerId || undefined,
+    servicio: servicio || undefined,
   };
 
   const { data, isLoading } = useQuery({
     queryKey: ['accounts', filtros],
     queryFn: () => api<Paginado<Account>>('/accounts', { params: filtros }),
+  });
+
+  // Mismos filtros de empresa y estado que la tabla: los contadores de arriba
+  // siempre coinciden con lo que se ve abajo.
+  const resumen = useQuery({
+    queryKey: ['accounts', 'service-summary', resellerId, estado],
+    queryFn: () =>
+      api<ServiceSummary>('/accounts/service-summary', {
+        params: {
+          reseller_id: resellerId || undefined,
+          status: estado === 'todas' ? undefined : estado,
+        },
+      }),
   });
 
   const actualizar = (clave: string, valor: string) => {
@@ -69,6 +85,14 @@ export const AccountList = () => {
       />
 
       <Card>
+        <ServiceSummaryTable
+          className="border-b px-5 py-3"
+          resumen={resumen.data}
+          cargando={resumen.isLoading}
+          servicioActivo={servicio || undefined}
+          onSeleccionar={(codigo) => actualizar('servicio', codigo ?? '')}
+        />
+
         <div className="flex flex-wrap items-center gap-2 border-b p-3">
           <Input
             placeholder="Buscar por ID de proveedor, usuario o correo…"
@@ -88,6 +112,18 @@ export const AccountList = () => {
               ...Object.entries(accountStatusLabels).map(([value, label]) => ({ value, label })),
             ]}
           />
+          <Select
+            value={servicio || 'todos'}
+            onChange={(valor) => actualizar('servicio', valor === 'todos' ? '' : valor)}
+            className="max-w-56"
+            opciones={[
+              { value: 'todos', label: 'Todo el contenido' },
+              ...(resumen.data?.servicios ?? []).map((opcion) => ({
+                value: opcion.codigo,
+                label: `${opcion.nombre} (${opcion.cuentas})`,
+              })),
+            ]}
+          />
         </div>
 
         <Table>
@@ -95,6 +131,7 @@ export const AccountList = () => {
             <TR>
               <TH>ID en proveedor</TH>
               <TH>Ocupación</TH>
+              <TH>Contenido</TH>
               <TH>Tipo</TH>
               <TH>Estado</TH>
               {esOperador ? <TH>Empresa</TH> : <TH>Correo de contacto</TH>}
@@ -103,7 +140,7 @@ export const AccountList = () => {
           </THead>
 
           {isLoading ? (
-            <TableSkeleton columnas={6} />
+            <TableSkeleton columnas={7} />
           ) : (
             <TBody>
               {data?.data.map((cuenta) => (
@@ -123,6 +160,9 @@ export const AccountList = () => {
                   </TD>
                   <TD>
                     <CapacityMeter capacidad={cuenta.capacidad} />
+                  </TD>
+                  <TD>
+                    <ServiceBadges nombres={cuenta.servicios_nombres} />
                   </TD>
                   <TD>
                     <Badge tone={accountModality(cuenta).tone}>
@@ -149,14 +189,16 @@ export const AccountList = () => {
               ))}
               {data && data.data.length === 0 ? (
                 <TR>
-                  <TD colSpan={6}>
+                  <TD colSpan={7}>
                     <EmptyState
                       icono={<CreditCard className="size-8" />}
-                      titulo="Todavía no hay cuentas"
+                      titulo={servicio ? 'Sin resultados' : 'Todavía no hay cuentas'}
                       descripcion={
-                        esOperador
-                          ? 'Las cuentas se crean solas cuando una empresa revendedora da de alta su primer cliente.'
-                          : 'Dé de alta su primer cliente y el sistema va a crear la cuenta en el proveedor automáticamente.'
+                        servicio
+                          ? 'No hay cuentas con el pack seleccionado para los filtros actuales.'
+                          : esOperador
+                            ? 'Las cuentas se crean solas cuando una empresa revendedora da de alta su primer cliente.'
+                            : 'Dé de alta su primer cliente y el sistema va a crear la cuenta en el proveedor automáticamente.'
                       }
                     />
                   </TD>

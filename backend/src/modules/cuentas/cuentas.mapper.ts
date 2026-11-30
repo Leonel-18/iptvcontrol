@@ -70,6 +70,10 @@ export class CuentaOperadorDto {
   @ApiProperty() empresa_revendedora_id!: string;
   @ApiPropertyOptional({ description: 'Nombre del Proveedor de contenido (hoy siempre SENSA).' })
   proveedor?: string | null;
+  @ApiProperty({ description: 'Códigos de pack habilitados, ej. "1|3|5".' })
+  servicios!: string;
+  @ApiProperty({ description: 'Nombres de los packs habilitados.', type: [String] })
+  servicios_nombres!: string[];
   @ApiProperty({ type: OcupacionCategoriaDto }) fijos!: OcupacionCategoriaDto;
   @ApiProperty({ type: OcupacionCategoriaDto }) moviles!: OcupacionCategoriaDto;
   @ApiProperty() capacidad!: {
@@ -91,10 +95,6 @@ export class CuentaRevendedoraDto extends CuentaOperadorDto {
   pin?: string | null;
   @ApiProperty({ description: 'Correo de contacto de la Cuenta en el proveedor.' })
   email_contacto!: string;
-  @ApiProperty({ description: 'Códigos de servicio habilitados, ej. "1|3|5".' })
-  servicios!: string;
-  @ApiProperty({ description: 'Nombres de los paquetes habilitados.', type: [String] })
-  servicios_nombres!: string[];
 }
 
 const armarOcupacion = (
@@ -132,6 +132,11 @@ export const esAislamientoVigente = (
 /**
  * Vista para el panel del Operador Principal: sin usuario, contraseña ni PIN.
  *
+ * Sí incluye la parametrización de contenido (`servicios`): es configuración
+ * técnica de la Cuenta en el Proveedor, no un dato de la cartera del Cliente
+ * Final. Sirve para saber qué packs tiene cada Cuenta sin exponer a quién se le
+ * vende (docs/03, sección 4.2).
+ *
  * `aislada` se calcula en el servicio con `esAislamientoVigente`; si no se pasa,
  * se cae al campo escalar `Cuenta.aislada`.
  */
@@ -152,6 +157,8 @@ export const mapCuentaParaOperador = (
   password_pendiente: !cuenta.passwordCifrado,
   empresa_revendedora_id: cuenta.empresaRevendedoraId,
   proveedor: proveedorNombre ?? null,
+  servicios: cuenta.servicios,
+  servicios_nombres: nombresDeServicios(cuenta.servicios),
   fijos: armarOcupacion(capacidad.fijo, capacidad.cercaDelTope),
   moviles: armarOcupacion(capacidad.movil, capacidad.cercaDelTope),
   capacidad: {
@@ -183,8 +190,6 @@ export const mapCuentaParaRevendedora = (
   password: credenciales?.password ?? undefined,
   pin: credenciales?.pin ?? undefined,
   email_contacto: cuenta.emailContacto,
-  servicios: cuenta.servicios,
-  servicios_nombres: nombresDeServicios(cuenta.servicios),
 });
 
 /** Dispositivo visto por el Operador Principal: sin nota descriptiva. */

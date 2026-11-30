@@ -102,9 +102,12 @@ describe('serialización de Cuentas y Dispositivos según el rol', () => {
       expect(JSON.stringify(vista)).not.toContain('v1:');
     });
 
-    it('NO expone el email de contacto ni la parametrización de contenido', () => {
+    it('NO expone el email de contacto, pero SÍ la parametrización de contenido', () => {
       expect(Object.keys(vista)).not.toContain('email_contacto');
-      expect(Object.keys(vista)).not.toContain('servicios');
+      // Los packs son configuración técnica de la Cuenta, no un dato del Cliente
+      // Final: el Operador los necesita para saber qué se está vendiendo.
+      expect(vista.servicios).toBe('1|3|5');
+      expect(vista.servicios_nombres).toEqual(['Básico', 'Universal Plus', 'HBO Premium']);
     });
 
     it('informa sin revelar secretos cuando una Cuenta importada tiene contraseña pendiente', () => {
