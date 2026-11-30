@@ -11,6 +11,7 @@ import {
   PageHeader,
   ResellerStatusBadge,
 } from '@/components/common';
+import { PackCountBadges } from '@/components/ServiceSummaryTable';
 import { ResellerForm } from './ResellerForm';
 import { ExternalProviderAccountsCard } from './ExternalProviderAccountsCard';
 import { Button, Card, EmptyState, Input } from '@/components/ui/primitives';
@@ -98,6 +99,7 @@ export const ResellerList = () => {
               <TH className="py-3 leading-tight">Precio<br />por cuenta</TH>
               <TH align="right" className="py-3 leading-tight">Cuentas<br />a cobrar</TH>
               <TH align="right" className="py-3">Cuentas</TH>
+              <TH className="py-3">Packs</TH>
               <TH align="right" className="py-3 leading-tight">Cuentas<br />máximas</TH>
               <TH align="right" className="py-3 leading-tight">Máx. crear<br />/ mes</TH>
               <TH align="right" className="py-3">Clientes</TH>
@@ -106,7 +108,7 @@ export const ResellerList = () => {
           </THead>
 
           {isLoading ? (
-            <TableSkeleton columnas={9} />
+            <TableSkeleton columnas={10} />
           ) : (
             <TBody>
               {data?.data.map((empresa) => (
@@ -143,6 +145,14 @@ export const ResellerList = () => {
                   <TD align="right">
                     <span className="tabular-nums">{empresa.cantidad_cuentas}</span>
                   </TD>
+                  <TD>
+                    <PackCountBadges
+                      packs={empresa.packs}
+                      href={(codigo) =>
+                        `/accounts?reseller_id=${empresa.id}&servicio=${codigo}&status=todas`
+                      }
+                    />
+                  </TD>
                   <TD align="right">
                     <span className="tabular-nums">{empresa.comerciales.cuentas_maximas}</span>
                   </TD>
@@ -160,7 +170,7 @@ export const ResellerList = () => {
 
               {data && data.data.length === 0 ? (
                 <TR>
-                  <TD colSpan={9}>
+                  <TD colSpan={10}>
                     <EmptyState
                       icono={<Building2 className="size-8" />}
                       titulo="Todavía no hay empresas revendedoras"

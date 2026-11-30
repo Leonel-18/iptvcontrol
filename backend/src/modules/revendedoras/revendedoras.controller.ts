@@ -53,6 +53,14 @@ export class RevendedorasController {
         { encabezado: 'Modalidad', valor: (fila) => fila.modalidad_comercial?.tipo ?? '' },
         { encabezado: 'Escala', valor: (fila) => fila.modalidad_comercial?.escala ?? '' },
         { encabezado: 'Cuentas', valor: (fila) => fila.cantidad_cuentas },
+        {
+          encabezado: 'Packs',
+          valor: (fila) =>
+            fila.packs
+              .filter((pack) => pack.cuentas > 0)
+              .map((pack) => `${pack.nombre}: ${pack.cuentas}`)
+              .join(' | '),
+        },
         { encabezado: 'Clientes', valor: (fila) => fila.cantidad_clientes },
       ]);
       responderCsv(res, 'empresas-revendedoras', csv);

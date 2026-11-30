@@ -44,6 +44,12 @@ import { ActualizarCuentaDto } from './dto/actualizar-cuenta.dto';
 import { AjustarSlotVentaDto } from './dto/ajustar-slot.dto';
 import { ConvertirPruebaAPermanenteDto } from './dto/convertir-prueba.dto';
 import { ListarCuentasQueryDto } from './dto/listar-cuentas.query';
+import { ResumenServiciosQueryDto } from './dto/resumen-servicios.query';
+import {
+  construirResumenServicios,
+  filtroPorServicio,
+  ResumenServicios,
+} from './servicios-resumen.util';
 import { CuentasProvisioningService } from './cuentas-provisioning.service';
 import { VentanasCuriosidadService } from './ventanas-curiosidad.service';
 
@@ -75,16 +81,17 @@ export class CuentasService {
   ): Promise<PaginatedResponse<CuentaOperadorDto | CuentaRevendedoraDto>> {
     const esOperador = this.contexto.esOperador;
 
-    const where: Prisma.CuentaWhereInput = {
-      estado: query.status,
-      empresaRevendedoraId: query.reseller_id,
-      esExclusiva: query.exclusive,
+    // `OR` no se puede repetir en el mismo objeto: búsqueda libre y pack se
+    // combinan como condiciones independientes del `AND`.
+    const condiciones: Prisma.CuentaWhereInput[] = [];
+
+    if (query.q) {
       // El Operador Principal busca por los identificadores que sí le
       // corresponden. Dejarlo filtrar por `usuario` o por el correo de la Cuenta
       // le permitiría confirmar esos valores por prueba y error, y son campos que
       // la regla 4.2 le niega.
-      OR: query.q
-        ? esOperador
+      condiciones.push({
+        OR: esOperador
           ? [
               { proveedorCuentaId: { contains: query.q, mode: 'insensitive' } },
               { dniAltaSensa: { contains: query.q } },
@@ -94,8 +101,19 @@ export class CuentasService {
               { dniAltaSensa: { contains: query.q } },
               { usuario: { contains: query.q, mode: 'insensitive' } },
               { emailContacto: { contains: query.q, mode: 'insensitive' } },
-            ]
-        : undefined,
+            ],
+      });
+    }
+
+    if (query.servicio) {
+      condiciones.push(filtroPorServicio(query.servicio));
+    }
+
+    const where: Prisma.CuentaWhereInput = {
+      estado: query.status,
+      empresaRevendedoraId: query.reseller_id,
+      esExclusiva: query.exclusive,
+      AND: condiciones.length > 0 ? condiciones : undefined,
     };
 
     const umbral = await this.umbralAlerta();
@@ -127,6 +145,35 @@ export class CuentasService {
     });
 
     return PaginatedResponse.build(data, total, query.page ?? 1, query.per_page ?? 25);
+  }
+
+  /**
+   * Cantidad de Cuentas por pack de contenido.
+   *
+   * El contador no es exclusivo: una Cuenta con "1|3|5" suma en Básico,
+   * Universal Plus y HBO Premium a la vez. Por eso la suma de los packs puede
+   * superar `total_cuentas` y la interfaz lo aclara.
+   *
+   * Se resuelve agrupando firmas en la base (no se traen las 9.000 filas) y
+   * repartiendo los conteos en memoria. Respeta el mismo scope RLS que el
+   * listado: el Operador ve todas sus Empresas, una Empresa sólo la propia.
+   */
+  async resumenServicios(query: ResumenServiciosQueryDto): Promise<ResumenServicios> {
+    const firmas = await this.prisma.db.cuenta.groupBy({
+      by: ['servicios'],
+      where: {
+        estado: query.status,
+        empresaRevendedoraId: query.reseller_id,
+      },
+      _count: { _all: true },
+    });
+
+    return construirResumenServicios(
+      firmas.map((firma) => ({
+        servicios: firma.servicios,
+        cuentas: firma._count._all,
+      })),
+    );
   }
 
   /**

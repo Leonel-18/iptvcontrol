@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { EstadoCuenta } from '@prisma/client';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsEnum, IsOptional, IsUUID } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsUUID, Matches } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
 
 /**
@@ -31,4 +31,13 @@ export class ListarCuentasQueryDto extends PaginationQueryDto {
   @Transform(({ value }) => (value === undefined ? undefined : value === 'true' || value === true))
   @IsBoolean()
   exclusive?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Código de pack de contenido, ej. "5". Devuelve las Cuentas que lo tengan ' +
+      'habilitado junto con cualquier otro pack. La coincidencia es exacta.',
+  })
+  @IsOptional()
+  @Matches(/^\d+$/, { message: 'El código de servicio debe ser numérico.' })
+  servicio?: string;
 }

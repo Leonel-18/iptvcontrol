@@ -244,6 +244,7 @@ Cuentas y el detalle de Dispositivos muestran **únicamente**:
 | ID de Cuenta en SENSA (`proveedor_cuenta_id`) | Sí — necesario para soporte técnico con SENSA |
 | Estado de la Cuenta (activa/cerrada) | Sí |
 | Ventas/Dispositivos comerciales (conteo global, ej. "2 de 3") | Sí |
+| Parametrización de contenido de la Cuenta (packs habilitados, ej. Básico + HBO Premium) | Sí — es configuración técnica del servicio, no un dato de la cartera del Cliente Final |
 | Usuario / contraseña / PIN de la Cuenta en SENSA | **No** |
 | ID de Dispositivo en SENSA (`proveedor_device_id`) | Sí |
 | Tipo y estado del Dispositivo | Sí |
@@ -254,6 +255,11 @@ Cuentas y el detalle de Dispositivos muestran **únicamente**:
 Esta tabla de campos permitidos/prohibidos es **normativa**: cualquier endpoint o vista nueva que
 exponga datos de Cuenta o Dispositivo al panel del Operador Principal debe respetarla, no solo las
 pantallas descriptas en este documento.
+
+Sobre esa base, el panel muestra el **conteo de Cuentas por pack de contenido** (cuántas tienen
+Básico, cuántas HBO Premium, etc.). Los contadores **no son excluyentes**: una Cuenta puede tener
+varios packs y suma en todos, por eso la suma de los contadores puede superar el total de Cuentas.
+El conteo se calcula sobre `Cuenta.servicios`, que es el último dato sincronizado con el Proveedor.
 
 ## 5. Manejo de errores de integración con el Proveedor (SENSA)
 

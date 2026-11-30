@@ -13,6 +13,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { CuentasService } from './cuentas.service';
 import { ListarCuentasQueryDto } from './dto/listar-cuentas.query';
+import { ResumenServiciosQueryDto } from './dto/resumen-servicios.query';
 import { ActualizarCuentaDto } from './dto/actualizar-cuenta.dto';
 import { AjustarSlotVentaDto } from './dto/ajustar-slot.dto';
 import { CambiarPasswordCuentaDto } from './dto/cambiar-password-cuenta.dto';
@@ -56,6 +57,7 @@ export class CuentasController {
         { encabezado: 'ID en proveedor', valor: (fila) => fila.proveedor_cuenta_id },
         { encabezado: 'Estado', valor: (fila) => fila.estado },
         { encabezado: 'Exclusiva', valor: (fila) => (fila.es_exclusiva ? 'Sí' : 'No') },
+        { encabezado: 'Contenido', valor: (fila) => fila.servicios_nombres.join(' | ') },
         { encabezado: 'Dispositivos fijos', valor: (fila) => fila.fijos.resumen },
         { encabezado: 'Dispositivos móviles', valor: (fila) => fila.moviles.resumen },
         {
@@ -79,6 +81,18 @@ export class CuentasController {
   })
   async alertas(@Query('reseller_id') resellerId?: string) {
     return this.cuentas.alertasCapacidad(resellerId);
+  }
+
+  @Get('service-summary')
+  @ApiOperation({
+    summary: 'Cantidad de Cuentas por pack de contenido.',
+    description:
+      'Devuelve cuántas Cuentas tienen habilitado cada pack. Los contadores no son ' +
+      'excluyentes: una Cuenta puede sumar en varios packs. Respeta los mismos filtros ' +
+      'de empresa y estado que el listado.',
+  })
+  async resumenServicios(@Query() query: ResumenServiciosQueryDto) {
+    return this.cuentas.resumenServicios(query);
   }
 
   @Get(':id')

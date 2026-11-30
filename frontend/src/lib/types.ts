@@ -38,6 +38,22 @@ export interface AccountCapacity {
   resumen: string;
 }
 
+/** Cantidad de Cuentas que tienen habilitado un pack de contenido. */
+export interface ServiceCount {
+  codigo: string;
+  nombre: string;
+  cuentas: number;
+}
+
+/**
+ * Resumen de Cuentas por pack. Los contadores NO son excluyentes: una Cuenta
+ * puede sumar en varios packs, por eso la suma puede superar `total_cuentas`.
+ */
+export interface ServiceSummary {
+  total_cuentas: number;
+  servicios: ServiceCount[];
+}
+
 export interface Account {
   id: string;
   proveedor_cuenta_id: string | null;
@@ -295,6 +311,8 @@ export interface Reseller {
   } | null;
   cantidad_cuentas: number;
   cantidad_clientes: number;
+  /** Desglose por pack sobre el total de Cuentas de la empresa. */
+  packs: ServiceCount[];
   cuentas_max_crear_mensual: number;
   /** Dispositivos sincronizados de la empresa (sin contar dados de baja). */
   dispositivos: number;

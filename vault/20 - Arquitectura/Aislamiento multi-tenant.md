@@ -57,6 +57,7 @@ conexión del pool podría quedar pegado el tenant del request anterior — el p
 | ID de la Cuenta en el Proveedor | Sí — lo necesita para soporte |
 | Estado de la Cuenta | Sí |
 | Dispositivos habilitados (conteo "2 de 3") | Sí |
+| Packs de contenido habilitados (ej. Básico + HBO Premium) | Sí — configuración técnica, no dato del Cliente Final |
 | **Usuario / contraseña / PIN de la Cuenta** | **No** |
 | ID del Dispositivo en el Proveedor | Sí |
 | Tipo y estado del Dispositivo | Sí |
@@ -65,6 +66,10 @@ conexión del pool podría quedar pegado el tenant del request anterior — el p
 | **Nota descriptiva del Dispositivo** | **No** — texto libre, podría contener el nombre |
 
 Esta tabla es **normativa**: cualquier endpoint o vista nueva tiene que respetarla.
+
+El conteo de Cuentas por pack (Básico, HBO Premium, etc.) también es visible para el Operador. Los
+contadores **no son excluyentes**: una Cuenta con varios packs suma en todos y la suma puede superar
+el total de Cuentas. Se calcula sobre `Cuenta.servicios`, el último dato sincronizado.
 
 Y no se cumple ocultando campos en el frontend: **no llegan al frontend**. Se implementa en los
 mappers del backend (`cuentas.mapper.ts`) y está cubierta por tests.
