@@ -214,11 +214,12 @@ export const ResellerAccountsCard = ({
           ) : (
             <>
               <p className="text-sm texto-suave">
-                Esta empresa todavía no tiene cuentas. Se crean solas cuando da de alta su primer
+                Esta empresa no tiene cuentas activas. Se crean solas cuando da de alta su primer
                 cliente final.
               </p>
               <p className="mt-2 text-xs texto-suave">
-                ID de la empresa para soporte: <CopyableId valor={empresaId} etiqueta="ID de empresa" />
+                Si había cuentas cerradas, elegí «Todos los estados» para verlas. ID de la empresa
+                para soporte: <CopyableId valor={empresaId} etiqueta="ID de empresa" />
               </p>
             </>
           )}
