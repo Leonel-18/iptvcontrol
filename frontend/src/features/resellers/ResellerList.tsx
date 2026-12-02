@@ -98,7 +98,7 @@ export const ResellerList = () => {
               <TH className="py-3">Modalidad</TH>
               <TH className="py-3 leading-tight">Precio<br />por cuenta</TH>
               <TH align="right" className="py-3 leading-tight">Cuentas<br />a cobrar</TH>
-              <TH align="right" className="py-3">Cuentas</TH>
+              <TH align="right" className="py-3 leading-tight">Cuentas<br />activas</TH>
               <TH className="py-3">Packs</TH>
               <TH align="right" className="py-3 leading-tight">Cuentas<br />máximas</TH>
               <TH align="right" className="py-3 leading-tight">Máx. crear<br />/ mes</TH>
@@ -149,7 +149,7 @@ export const ResellerList = () => {
                     <PackCountBadges
                       packs={empresa.packs}
                       href={(codigo) =>
-                        `/accounts?reseller_id=${empresa.id}&servicio=${codigo}&status=todas`
+                        `/accounts?reseller_id=${empresa.id}&servicio=${codigo}&status=activa`
                       }
                     />
                   </TD>

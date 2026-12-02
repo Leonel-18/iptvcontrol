@@ -192,10 +192,13 @@ export class RevendedorasService {
               precio_por_cuenta: Number(empresa.modalidadComercial.precioPorCuenta),
             }
           : null,
-        cantidad_cuentas: totalCuentas,
+        // La tabla comercial muestra sólo Cuentas activas: las cerradas ya no
+        // están en el Proveedor y no se cobran. El total histórico se conserva
+        // aparte para `cuentas_maximas`.
+        cantidad_cuentas: cuentasActivas,
         cantidad_clientes: empresa._count.clientesFinales,
-        // Desglose por pack. Usa el total de Cuentas de la empresa (mismo criterio
-        // que `cantidad_cuentas`), no sólo las activas.
+        // Desglose por pack sobre las mismas Cuentas activas que muestra la
+        // columna "Cuentas".
         packs: packs.get(empresa.id) ?? [],
         cuentas_max_crear_mensual: empresa.cuentasMaxCrearMensual,
         // Dispositivos sincronizados (sin contar dados de baja).
@@ -285,15 +288,18 @@ export class RevendedorasService {
    * Desglose de Cuentas por pack para el listado de Empresas.
    *
    * Agrupa directamente en la base (una fila por empresa + firma de servicios) y
-   * reparte los conteos en memoria. Cuenta todas las Cuentas de la empresa, para
-   * que coincida con la columna "Cuentas" del mismo listado.
+   * reparte los conteos en memoria. Cuenta sólo las Cuentas activas, para que
+   * coincida con la columna "Cuentas" del mismo listado.
    */
   private async packsPorEmpresa(ids: string[]): Promise<Map<string, ServicioContado[]>> {
     if (ids.length === 0) return new Map();
 
     const firmas = await this.prisma.db.cuenta.groupBy({
       by: ['empresaRevendedoraId', 'servicios'],
-      where: { empresaRevendedoraId: { in: ids } },
+      where: {
+        empresaRevendedoraId: { in: ids },
+        estado: EstadoCuenta.activa,
+      },
       _count: { _all: true },
     });
 

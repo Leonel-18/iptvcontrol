@@ -256,10 +256,12 @@ Esta tabla de campos permitidos/prohibidos es **normativa**: cualquier endpoint 
 exponga datos de Cuenta o Dispositivo al panel del Operador Principal debe respetarla, no solo las
 pantallas descriptas en este documento.
 
-Sobre esa base, el panel muestra el **conteo de Cuentas por pack de contenido** (cuántas tienen
-Básico, cuántas HBO Premium, etc.). Los contadores **no son excluyentes**: una Cuenta puede tener
-varios packs y suma en todos, por eso la suma de los contadores puede superar el total de Cuentas.
-El conteo se calcula sobre `Cuenta.servicios`, que es el último dato sincronizado con el Proveedor.
+Sobre esa base, el panel muestra el **conteo de Cuentas activas por pack de contenido** (cuántas
+tienen Básico, cuántas HBO Premium, etc.). Las Cuentas cerradas ya no están en el Proveedor y no se
+cobran, por eso no suman en estos contadores. Los contadores **no son excluyentes**: una Cuenta puede
+tener varios packs y suma en todos, por eso la suma de los contadores puede superar el total de
+Cuentas activas. El conteo se calcula sobre `Cuenta.servicios`, que es el último dato sincronizado
+con el Proveedor.
 
 ## 5. Manejo de errores de integración con el Proveedor (SENSA)
 

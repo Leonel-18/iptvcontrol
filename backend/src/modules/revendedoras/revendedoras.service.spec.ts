@@ -449,4 +449,73 @@ describe('RevendedorasService', () => {
       tipo_modalidad: 'menudeo',
     });
   });
+
+  it('lista las Cuentas activas y sus packs, sin contar las cerradas', async () => {
+    const prisma = {
+      db: {
+        empresaRevendedora: {
+          count: jest.fn().mockResolvedValue(1),
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: 'empresa-1',
+              razonSocial: 'Empresa prueba',
+              cuit: '20123456789',
+              emailContacto: 'empresa@isp.com',
+              telefonoContacto: '2615550000',
+              nombreContacto: 'Ana',
+              apellidoContacto: 'Pérez',
+              sitioWeb: null,
+              estado: 'activa',
+              modalidadComercial: null,
+              modalidadAsignadaEn: null,
+              cuentasMaxCrearMensual: 10,
+              creadoEn: new Date('2026-01-01T12:00:00Z'),
+              _count: { cuentas: 12, clientesFinales: 0 },
+            },
+          ]),
+        },
+        cuenta: {
+          groupBy: jest.fn().mockResolvedValue([
+            {
+              empresaRevendedoraId: 'empresa-1',
+              servicios: '1',
+              _count: { _all: 3 },
+            },
+          ]),
+        },
+      },
+      transactionComoOperador: jest.fn().mockResolvedValue([
+        {
+          empresa_revendedora_id: 'empresa-1',
+          total_cuentas: 12n,
+          creadas_mes_sistema: 0n,
+          cuentas_activas: 3n,
+          dispositivos: 0n,
+        },
+      ]),
+    };
+    const service = new RevendedorasService(
+      prisma as never,
+      {} as never,
+      { operadorPrincipalId: 'operador-1' } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const resultado = await service.listar({ page: 1, per_page: 25 } as never);
+
+    expect(resultado.data[0].cantidad_cuentas).toBe(3);
+    // Las cerradas no se muestran, pero siguen contando para el máximo histórico.
+    expect(resultado.data[0].comerciales.cuentas_maximas).toBe(22);
+    expect(prisma.db.cuenta.groupBy).toHaveBeenCalledWith({
+      by: ['empresaRevendedoraId', 'servicios'],
+      where: {
+        empresaRevendedoraId: { in: ['empresa-1'] },
+        estado: 'activa',
+      },
+      _count: { _all: true },
+    });
+  });
 });

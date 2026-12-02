@@ -311,7 +311,7 @@ export interface Reseller {
   } | null;
   cantidad_cuentas: number;
   cantidad_clientes: number;
-  /** Desglose por pack sobre el total de Cuentas de la empresa. */
+  /** Desglose por pack sobre las Cuentas activas de la empresa. */
   packs: ServiceCount[];
   cuentas_max_crear_mensual: number;
   /** Dispositivos sincronizados de la empresa (sin contar dados de baja). */
