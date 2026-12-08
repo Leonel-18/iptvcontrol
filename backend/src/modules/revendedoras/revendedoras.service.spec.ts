@@ -273,7 +273,7 @@ describe('RevendedorasService', () => {
     expect(proveedor.cerrarCuenta).not.toHaveBeenCalled();
   });
 
-  it('guarda y audita la parametrización de cuentas de prueba (HU-P01)', async () => {
+  it('guarda y audita la parametrización de cuentas de prueba y el control de licencias', async () => {
     const anterior = {
       id: 'empresa-1',
       operadorPrincipalId: 'operador-1',
@@ -286,6 +286,7 @@ describe('RevendedorasService', () => {
       emailContacto: 'contacto@isp.com',
       sitioWeb: null,
       cuentasMaxCrearMensual: 10,
+      validarLicenciasDisponibles: false,
       estado: 'activa',
       pruebasHabilitadas: false,
       pruebasCupoMensual: 0,
@@ -317,6 +318,7 @@ describe('RevendedorasService', () => {
     jest.spyOn(service, 'obtener').mockResolvedValue({ id: 'empresa-1' } as never);
 
     await service.actualizar('empresa-1', {
+      validar_licencias_disponibles: true,
       pruebas_habilitadas: true,
       pruebas_cupo_mensual: 5,
       pruebas_duracion_dias: 30,
@@ -327,6 +329,7 @@ describe('RevendedorasService', () => {
     expect(update).toHaveBeenCalledWith({
       where: { id: 'empresa-1' },
       data: expect.objectContaining({
+        validarLicenciasDisponibles: true,
         pruebasHabilitadas: true,
         pruebasCupoMensual: 5,
         pruebasDuracionDias: 30,
@@ -342,6 +345,7 @@ describe('RevendedorasService', () => {
         accion: 'actualizacion_empresa_revendedora',
         detalle: expect.objectContaining({
           cambios: expect.objectContaining({
+            validar_licencias_disponibles: { anterior: false, nuevo: true },
             pruebas_habilitadas: { anterior: false, nuevo: true },
             pruebas_cupo_mensual: { anterior: 0, nuevo: 5 },
             pruebas_avisos_dias: { anterior: '', nuevo: '7,3,1' },
@@ -351,7 +355,7 @@ describe('RevendedorasService', () => {
     );
   });
 
-  it('impide a la Empresa Revendedora cambiar la configuración de cuentas de prueba (HU-P01)', async () => {
+  it('impide a la Empresa Revendedora cambiar el control de licencias o las pruebas', async () => {
     const service = new RevendedorasService(
       {} as never,
       {} as never,
@@ -365,6 +369,9 @@ describe('RevendedorasService', () => {
     await expect(service.actualizar('empresa-1', { pruebas_habilitadas: true })).rejects.toThrow(
       'Solo el Operador Principal',
     );
+    await expect(
+      service.actualizar('empresa-1', { validar_licencias_disponibles: true }),
+    ).rejects.toThrow('Solo el Operador Principal');
   });
 
   it('reconstruye altas, cierres y activas de la serie de Cuentas', async () => {

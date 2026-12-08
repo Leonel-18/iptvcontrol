@@ -372,6 +372,8 @@ export interface ResellerDetail {
   sitio_web: string | null;
   estado: "activa" | "suspendida";
   cuentas_max_crear_mensual: number;
+  /** Control interno: exige licencias del servicio básico antes de crear Cuentas. */
+  validar_licencias_disponibles: boolean;
   /** Módulo de cuentas de prueba (HU-P01). */
   pruebas: {
     habilitadas: boolean;
