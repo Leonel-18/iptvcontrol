@@ -39,6 +39,7 @@ export const ResellerEditDialog = ({
     email_contacto: string;
     sitio_web: string | null;
     cuentas_max_crear_mensual: number;
+    validar_licencias_disponibles: boolean;
     pruebas: {
       habilitadas: boolean;
       cupo_mensual: number;
@@ -61,6 +62,7 @@ export const ResellerEditDialog = ({
     email_contacto: valoresIniciales.email_contacto,
     sitio_web: valoresIniciales.sitio_web ?? "",
     cuentas_max_crear_mensual: String(valoresIniciales.cuentas_max_crear_mensual),
+    validar_licencias_disponibles: valoresIniciales.validar_licencias_disponibles,
     pruebas_habilitadas: valoresIniciales.pruebas.habilitadas,
     pruebas_cupo_mensual: String(valoresIniciales.pruebas.cupo_mensual),
     pruebas_duracion_dias: String(valoresIniciales.pruebas.duracion_dias),
@@ -88,6 +90,7 @@ export const ResellerEditDialog = ({
           email_contacto: valores.email_contacto.trim().toLowerCase(),
           sitio_web: valores.sitio_web.trim() || undefined,
           cuentas_max_crear_mensual: Number(valores.cuentas_max_crear_mensual),
+          validar_licencias_disponibles: valores.validar_licencias_disponibles,
           pruebas_habilitadas: valores.pruebas_habilitadas,
           pruebas_cupo_mensual: Number(valores.pruebas_cupo_mensual),
           pruebas_duracion_dias: Number(valores.pruebas_duracion_dias),
@@ -280,6 +283,30 @@ export const ResellerEditDialog = ({
                 onChange={(evento) => actualizar("cuentas_max_crear_mensual", evento.target.value)}
               />
             </Field>
+
+            <label
+              htmlFor="editar-validar-licencias"
+              className="flex items-start gap-3 rounded-lg border px-3 py-2 sm:col-span-2"
+            >
+              <input
+                id="editar-validar-licencias"
+                type="checkbox"
+                checked={valores.validar_licencias_disponibles}
+                onChange={(evento) =>
+                  actualizar("validar_licencias_disponibles", evento.target.checked)
+                }
+                className="mt-0.5 size-4 shrink-0 accent-azure-500"
+              />
+              <span>
+                <span className="block text-sm font-semibold">
+                  Validar licencias del proveedor antes de crear
+                </span>
+                <span className="block text-xs text-navy-500 dark:text-navy-400">
+                  Si el servicio básico del operador no tiene licencias disponibles, el alta se
+                  bloquea. Desactivado, el alta se intenta igual y el proveedor decide.
+                </span>
+              </span>
+            </label>
           </div>
 
           <Separator />

@@ -116,6 +116,15 @@ export class ActualizarRevendedoraDto {
   @Max(10000)
   cuentas_max_crear_mensual?: number;
 
+  @ApiPropertyOptional({
+    description:
+      'Control interno: antes de crear una Cuenta exige que el servicio básico del Proveedor ' +
+      'tenga licencias disponibles. Sólo lo administra el Operador Principal (default false).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  validar_licencias_disponibles?: boolean;
+
   @ApiPropertyOptional({ enum: EstadoEmpresaRevendedora })
   @IsOptional()
   @IsEnum(EstadoEmpresaRevendedora)

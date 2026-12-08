@@ -398,6 +398,9 @@ export class RevendedorasService {
       sitio_web: empresa.sitioWeb,
       estado: empresa.estado,
       cuentas_max_crear_mensual: empresa.cuentasMaxCrearMensual,
+      // Control interno: si está activo, el alta exige licencias del servicio
+      // básico disponibles en el Proveedor antes de crear la Cuenta.
+      validar_licencias_disponibles: empresa.validarLicenciasDisponibles,
       // Módulo de cuentas de prueba (HU-P01/P02): configuración por empresa. Los
       // extras sólo se informan si corresponden al período vigente.
       pruebas: {
@@ -959,9 +962,9 @@ export class RevendedorasService {
     const esOperador = this.contexto.esOperador;
 
     // La Empresa Revendedora puede mantener sus datos de contacto, pero no su
-    // estado (activa/suspendida), ni su CUIT, ni su límite mensual, ni la
-    // configuración del módulo de cuentas de prueba: eso lo administra el
-    // Operador Principal (HU-P01).
+    // estado (activa/suspendida), ni su CUIT, ni su límite mensual, ni el
+    // control de licencias, ni la configuración del módulo de cuentas de prueba:
+    // eso lo administra el Operador Principal (HU-P01).
     const tocaConfiguracionDePruebas =
       dto.pruebas_habilitadas !== undefined ||
       dto.pruebas_cupo_mensual !== undefined ||
@@ -973,11 +976,12 @@ export class RevendedorasService {
         dto.estado ||
         dto.cuit ||
         dto.cuentas_max_crear_mensual !== undefined ||
+        dto.validar_licencias_disponibles !== undefined ||
         tocaConfiguracionDePruebas
       ) {
         throw new ForbiddenException(
-          'Solo el Operador Principal puede cambiar el estado, el CUIT, el límite mensual o la ' +
-            'configuración de cuentas de prueba.',
+          'Solo el Operador Principal puede cambiar el estado, el CUIT, el límite mensual, el ' +
+            'control de licencias o la configuración de cuentas de prueba.',
         );
       }
       if (this.contexto.empresaRevendedoraId !== id) {
@@ -1014,6 +1018,7 @@ export class RevendedorasService {
           emailContacto: dto.email_contacto?.trim().toLowerCase(),
           sitioWeb: dto.sitio_web?.trim(),
           cuentasMaxCrearMensual: dto.cuentas_max_crear_mensual,
+          validarLicenciasDisponibles: dto.validar_licencias_disponibles,
           estado: dto.estado,
           pruebasHabilitadas: dto.pruebas_habilitadas,
           pruebasCupoMensual: dto.pruebas_cupo_mensual,
@@ -1074,6 +1079,7 @@ export class RevendedorasService {
       emailContacto: string;
       sitioWeb: string | null;
       cuentasMaxCrearMensual: number;
+      validarLicenciasDisponibles: boolean;
       pruebasHabilitadas: boolean;
       pruebasCupoMensual: number;
       pruebasDuracionDias: number;
@@ -1117,6 +1123,11 @@ export class RevendedorasService {
         campo: 'cuentas_max_crear_mensual',
         nuevo: dto.cuentas_max_crear_mensual,
         previo: anterior.cuentasMaxCrearMensual,
+      },
+      {
+        campo: 'validar_licencias_disponibles',
+        nuevo: dto.validar_licencias_disponibles,
+        previo: anterior.validarLicenciasDisponibles,
       },
       {
         campo: 'pruebas_habilitadas',

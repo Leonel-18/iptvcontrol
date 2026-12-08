@@ -221,6 +221,14 @@ export const ResellerDetail = () => {
                 Asígnele una para completar el alta.
               </Alert>
             )}
+
+            <div className="mt-4 border-t pt-4">
+              <dl>
+                <DetailRow etiqueta="Control de licencias">
+                  {data.validar_licencias_disponibles ? "Activado" : "Desactivado"}
+                </DetailRow>
+              </dl>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -382,6 +390,7 @@ export const ResellerDetail = () => {
             email_contacto: data.email_contacto,
             sitio_web: data.sitio_web,
             cuentas_max_crear_mensual: data.cuentas_max_crear_mensual,
+            validar_licencias_disponibles: data.validar_licencias_disponibles,
             pruebas: data.pruebas,
           }}
           abierto
