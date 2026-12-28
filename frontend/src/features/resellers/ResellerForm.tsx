@@ -105,8 +105,9 @@ export const ResellerForm = ({
       nuevos.email_contacto = 'Ingrese un correo válido: va a ser el usuario de acceso.';
     }
     if (!valores.sin_limite_creacion) {
-      const limite = Number(valores.cuentas_max_crear_mensual);
-      if (!Number.isInteger(limite) || limite < 0 || limite > 10000) {
+      const texto = valores.cuentas_max_crear_mensual.trim();
+      const limite = Number(texto);
+      if (!/^\d+$/.test(texto) || !Number.isInteger(limite) || limite < 0 || limite > 10000) {
         nuevos.cuentas_max_crear_mensual = 'Ingrese un entero entre 0 y 10000.';
       }
     }

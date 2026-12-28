@@ -736,8 +736,9 @@ export class CuentasProvisioningService {
     tx: TransactionClient,
     empresa: EmpresaRevendedora,
   ): Promise<void> {
-    const limite = empresa.cuentasMaxCrearMensual;
-    if (limite === null) return;
+    // `null` = sin límite; si el campo no viniera cargado, se conserva el default 10.
+    if (empresa.cuentasMaxCrearMensual === null) return;
+    const limite = empresa.cuentasMaxCrearMensual ?? 10;
     const ahora = new Date();
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`mes:${empresa.id}:${ahora.getFullYear()}-${ahora.getMonth() + 1}`}))`;
 

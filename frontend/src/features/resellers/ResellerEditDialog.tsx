@@ -130,8 +130,9 @@ export const ResellerEditDialog = ({
       nuevos.email_contacto = "Ingrese un correo válido.";
     }
     if (!valores.sin_limite_creacion) {
-      const limite = Number(valores.cuentas_max_crear_mensual);
-      if (!Number.isInteger(limite) || limite < 0) {
+      const texto = valores.cuentas_max_crear_mensual.trim();
+      const limite = Number(texto);
+      if (!/^\d+$/.test(texto) || !Number.isInteger(limite) || limite < 0) {
         nuevos.cuentas_max_crear_mensual = "Ingrese un número entero mayor o igual a 0.";
       }
     }
