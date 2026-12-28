@@ -201,6 +201,7 @@ export class RevendedorasService {
         // columna "Cuentas".
         packs: packs.get(empresa.id) ?? [],
         cuentas_max_crear_mensual: empresa.cuentasMaxCrearMensual,
+        sin_limite_creacion: empresa.cuentasMaxCrearMensual === null,
         // Dispositivos sincronizados (sin contar dados de baja).
         dispositivos: conteo?.dispositivos ?? 0,
         comerciales: {
@@ -398,6 +399,7 @@ export class RevendedorasService {
       sitio_web: empresa.sitioWeb,
       estado: empresa.estado,
       cuentas_max_crear_mensual: empresa.cuentasMaxCrearMensual,
+      sin_limite_creacion: empresa.cuentasMaxCrearMensual === null,
       // Control interno: si está activo, el alta exige licencias del servicio
       // básico disponibles en el Proveedor antes de crear la Cuenta.
       validar_licencias_disponibles: empresa.validarLicenciasDisponibles,
@@ -572,6 +574,7 @@ export class RevendedorasService {
           cuentasActivas,
         }),
         cuentas_max_crear_mensual: empresa.cuentasMaxCrearMensual,
+        sin_limite_creacion: empresa.cuentasMaxCrearMensual === null,
         tope_cuentas_activas: empresa.modalidadComercial?.topeCuentasActivas ?? null,
         tipo_modalidad: empresa.modalidadComercial?.tipo ?? null,
         ritmo_incremento: empresa.modalidadComercial?.ritmoIncremento ?? null,
@@ -917,6 +920,9 @@ export class RevendedorasService {
           modalidadComercialId: dto.modalidad_comercial_id ?? null,
           // El "mes 1" de una obligación mensual arranca al asignar la modalidad.
           modalidadAsignadaEn: dto.modalidad_comercial_id ? new Date() : null,
+          // `undefined` deja el default de la base (10); `null` = sin límite.
+          cuentasMaxCrearMensual:
+            dto.cuentas_max_crear_mensual === undefined ? undefined : dto.cuentas_max_crear_mensual,
           estado: EstadoEmpresaRevendedora.activa,
         },
       });
@@ -1078,7 +1084,7 @@ export class RevendedorasService {
       telefonoContacto: string;
       emailContacto: string;
       sitioWeb: string | null;
-      cuentasMaxCrearMensual: number;
+      cuentasMaxCrearMensual: number | null;
       validarLicenciasDisponibles: boolean;
       pruebasHabilitadas: boolean;
       pruebasCupoMensual: number;
@@ -1190,17 +1196,20 @@ export class RevendedorasService {
     });
     if (!empresa) throw new NotFoundException('La Empresa Revendedora no existe.');
 
-    const nueva = await this.validarModalidad(dto.modalidad_comercial_id, operadorPrincipalId);
+    const nueva =
+      dto.modalidad_comercial_id === null
+        ? null
+        : await this.validarModalidad(dto.modalidad_comercial_id, operadorPrincipalId);
 
     await this.prisma.transaction(async (tx) => {
       await tx.empresaRevendedora.update({
         where: { id },
         data: {
-          modalidadComercialId: nueva.id,
+          modalidadComercialId: nueva?.id ?? null,
           // Reinicia el "mes 1" del compromiso al cambiar de escala/plan; el
           // Operador puede ajustar la fecha manualmente si el acuerdo arranca
-          // antes o después.
-          modalidadAsignadaEn: new Date(),
+          // antes o después. Sin modalidad no hay mes comercial que contar.
+          modalidadAsignadaEn: nueva ? new Date() : null,
         },
       });
 
@@ -1219,12 +1228,14 @@ export class RevendedorasService {
                 precio_por_cuenta: Number(empresa.modalidadComercial.precioPorCuenta),
               }
             : null,
-          nueva: {
-            id: nueva.id,
-            tipo: nueva.tipo,
-            escala: nueva.escala,
-            precio_por_cuenta: Number(nueva.precioPorCuenta),
-          },
+          nueva: nueva
+            ? {
+                id: nueva.id,
+                tipo: nueva.tipo,
+                escala: nueva.escala,
+                precio_por_cuenta: Number(nueva.precioPorCuenta),
+              }
+            : null,
           motivo: dto.motivo ?? null,
         },
       });
@@ -1270,7 +1281,9 @@ export class RevendedorasService {
     cuentasActivas: number;
   }): number {
     const { modalidad, asignadaEn, creadasEnMes, cuentasActivas } = params;
-    if (modalidad?.tipo === 'obligacion_mensual') {
+    // Sin modalidad comercial asignada no hay nada que cobrar.
+    if (!modalidad) return 0;
+    if (modalidad.tipo === 'obligacion_mensual') {
       const mes = this.cuentasDelMesComercial(asignadaEn) + 1;
       const ritmo = modalidad.ritmoIncremento ?? 0;
       return Math.max(0, ritmo * mes);
@@ -1292,8 +1305,9 @@ export class RevendedorasService {
   calcularMaximoComercial(params: {
     totalCuentas: number;
     creadasEnMes: number;
-    cuentasMaxCrearMensual: number;
-  }): number {
+    cuentasMaxCrearMensual: number | null;
+  }): number | null {
+    if (params.cuentasMaxCrearMensual === null) return null;
     return Math.max(0, params.totalCuentas - params.creadasEnMes + params.cuentasMaxCrearMensual);
   }
 

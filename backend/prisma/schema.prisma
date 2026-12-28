@@ -331,9 +331,10 @@ model EmpresaRevendedora {
   modalidadAsignadaEn DateTime? @map("modalidad_asignada_en")
 
   /// Cuentas máximas que puede crear (o importar) la Empresa Revendedora en un
-  /// mes calendario. Parametrizable por empresa; default 10. Se valida al crear
-  /// una Cuenta nueva (las importadas no consumen cupo: docs/03, sección 2.4).
-  cuentasMaxCrearMensual Int @default(10) @map("cuentas_max_crear_mensual")
+  /// mes calendario. Parametrizable por empresa; default 10. `null` = sin límite
+  /// (no se valida cupo mensual). Se valida al crear una Cuenta nueva (las
+  /// importadas no consumen cupo: docs/03, sección 2.4).
+  cuentasMaxCrearMensual Int? @default(10) @map("cuentas_max_crear_mensual")
 
   /// Control interno administrado únicamente por base de datos. Cuando está
   /// activo, exige disponibilidad del servicio básico antes de crear una Cuenta.

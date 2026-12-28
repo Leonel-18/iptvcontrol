@@ -141,6 +141,8 @@ describe('CuentasProvisioningService — crearCuenta', () => {
       pruebas,
       audit,
       cuentaCreate: tx.cuenta.create,
+      cuentaCount: tx.cuenta.count,
+      executeRaw: tx.$executeRaw,
     };
   };
 
@@ -225,6 +227,35 @@ describe('CuentasProvisioningService — crearCuenta', () => {
       'No hay licencias/cuentas disponibles para crear. Consulte con el proveedor.',
     );
     expect(cuentaCreate).not.toHaveBeenCalled();
+    expect(crearCuentaProveedor).not.toHaveBeenCalled();
+  });
+
+  it('permite crear sin límite mensual aunque haya Cuentas creadas de más en el mes', async () => {
+    const { servicio, crearCuentaProveedor, cuentaCount, executeRaw } = crearServicio();
+    cuentaCount.mockResolvedValue(999);
+
+    await servicio.crearCuenta({
+      empresaRevendedora: { ...empresaRevendedora, cuentasMaxCrearMensual: null },
+      operadorPrincipalId: 'operador-1',
+      esExclusiva: false,
+    });
+
+    expect(crearCuentaProveedor).toHaveBeenCalledTimes(1);
+    expect(cuentaCount).not.toHaveBeenCalled();
+    expect(executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('bloquea la creación al alcanzar el máximo mensual cuando la Empresa sí tiene límite', async () => {
+    const { servicio, crearCuentaProveedor, cuentaCount } = crearServicio();
+    cuentaCount.mockResolvedValue(10);
+
+    await expect(
+      servicio.crearCuenta({
+        empresaRevendedora: { ...empresaRevendedora, cuentasMaxCrearMensual: 10 },
+        operadorPrincipalId: 'operador-1',
+        esExclusiva: false,
+      }),
+    ).rejects.toThrow('alcanzó su máximo de 10');
     expect(crearCuentaProveedor).not.toHaveBeenCalled();
   });
 

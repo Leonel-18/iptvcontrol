@@ -86,8 +86,11 @@ export class ReportesService {
           ? modalidad.ritmoIncremento * mesesVigencia
           : null;
 
-      const facturables =
-        modalidad?.tipo === 'obligacion_mensual' ? Math.max(comprometidas ?? 0, 0) : cuentasConUso;
+      const facturables = !modalidad
+        ? 0
+        : modalidad.tipo === 'obligacion_mensual'
+          ? Math.max(comprometidas ?? 0, 0)
+          : cuentasConUso;
 
       filas.push({
         empresa_revendedora_id: empresa.id,
