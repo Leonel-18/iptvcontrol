@@ -38,7 +38,8 @@ export const ResellerEditDialog = ({
     telefono_contacto: string;
     email_contacto: string;
     sitio_web: string | null;
-    cuentas_max_crear_mensual: number;
+    /** `null` = sin límite mensual de creación. */
+    cuentas_max_crear_mensual: number | null;
     validar_licencias_disponibles: boolean;
     pruebas: {
       habilitadas: boolean;
@@ -61,7 +62,8 @@ export const ResellerEditDialog = ({
     telefono_contacto: valoresIniciales.telefono_contacto,
     email_contacto: valoresIniciales.email_contacto,
     sitio_web: valoresIniciales.sitio_web ?? "",
-    cuentas_max_crear_mensual: String(valoresIniciales.cuentas_max_crear_mensual),
+    cuentas_max_crear_mensual: String(valoresIniciales.cuentas_max_crear_mensual ?? 10),
+    sin_limite_creacion: valoresIniciales.cuentas_max_crear_mensual === null,
     validar_licencias_disponibles: valoresIniciales.validar_licencias_disponibles,
     pruebas_habilitadas: valoresIniciales.pruebas.habilitadas,
     pruebas_cupo_mensual: String(valoresIniciales.pruebas.cupo_mensual),
@@ -89,7 +91,9 @@ export const ResellerEditDialog = ({
           telefono_contacto: valores.telefono_contacto.trim(),
           email_contacto: valores.email_contacto.trim().toLowerCase(),
           sitio_web: valores.sitio_web.trim() || undefined,
-          cuentas_max_crear_mensual: Number(valores.cuentas_max_crear_mensual),
+          cuentas_max_crear_mensual: valores.sin_limite_creacion
+            ? null
+            : Number(valores.cuentas_max_crear_mensual),
           validar_licencias_disponibles: valores.validar_licencias_disponibles,
           pruebas_habilitadas: valores.pruebas_habilitadas,
           pruebas_cupo_mensual: Number(valores.pruebas_cupo_mensual),
@@ -125,9 +129,11 @@ export const ResellerEditDialog = ({
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valores.email_contacto.trim())) {
       nuevos.email_contacto = "Ingrese un correo válido.";
     }
-    const limite = Number(valores.cuentas_max_crear_mensual);
-    if (!Number.isInteger(limite) || limite < 0) {
-      nuevos.cuentas_max_crear_mensual = "Ingrese un número entero mayor o igual a 0.";
+    if (!valores.sin_limite_creacion) {
+      const limite = Number(valores.cuentas_max_crear_mensual);
+      if (!Number.isInteger(limite) || limite < 0) {
+        nuevos.cuentas_max_crear_mensual = "Ingrese un número entero mayor o igual a 0.";
+      }
     }
     const enteroNoNegativo = (valor: string) => {
       const numero = Number(valor);
@@ -267,22 +273,44 @@ export const ResellerEditDialog = ({
               />
             </Field>
 
-            <Field
-              label="Cuentas máx. a crear mensualmente"
-              htmlFor="editar-limite-mensual"
-              required
-              error={errores.cuentas_max_crear_mensual}
-              help="Límite de Cuentas nuevas por mes calendario. Al superarlo, no se pueden crear más hasta el mes siguiente."
-              className="sm:col-span-2"
+            <label
+              htmlFor="editar-sin-limite"
+              className="flex items-start gap-3 rounded-lg border px-3 py-2 sm:col-span-2"
             >
-              <Input
-                id="editar-limite-mensual"
-                type="number"
-                min={0}
-                value={valores.cuentas_max_crear_mensual}
-                onChange={(evento) => actualizar("cuentas_max_crear_mensual", evento.target.value)}
+              <input
+                id="editar-sin-limite"
+                type="checkbox"
+                checked={valores.sin_limite_creacion}
+                onChange={(evento) => actualizar("sin_limite_creacion", evento.target.checked)}
+                className="mt-0.5 size-4 shrink-0 accent-azure-500"
               />
-            </Field>
+              <span>
+                <span className="block text-sm font-semibold">Sin límite de creación mensual</span>
+                <span className="block text-xs text-navy-500 dark:text-navy-400">
+                  La empresa puede crear Cuentas sin tope por mes calendario. Se ignora el límite
+                  numérico; al desactivarlo se vuelve a validar el cupo mensual.
+                </span>
+              </span>
+            </label>
+
+            {!valores.sin_limite_creacion ? (
+              <Field
+                label="Cuentas máx. a crear mensualmente"
+                htmlFor="editar-limite-mensual"
+                required
+                error={errores.cuentas_max_crear_mensual}
+                help="Límite de Cuentas nuevas por mes calendario. Al superarlo, no se pueden crear más hasta el mes siguiente."
+                className="sm:col-span-2"
+              >
+                <Input
+                  id="editar-limite-mensual"
+                  type="number"
+                  min={0}
+                  value={valores.cuentas_max_crear_mensual}
+                  onChange={(evento) => actualizar("cuentas_max_crear_mensual", evento.target.value)}
+                />
+              </Field>
+            ) : null}
 
             <label
               htmlFor="editar-validar-licencias"

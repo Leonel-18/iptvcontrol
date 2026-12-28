@@ -313,12 +313,14 @@ export interface Reseller {
   cantidad_clientes: number;
   /** Desglose por pack sobre las Cuentas activas de la empresa. */
   packs: ServiceCount[];
-  cuentas_max_crear_mensual: number;
+  /** `null` = sin límite mensual de creación. */
+  cuentas_max_crear_mensual: number | null;
+  sin_limite_creacion: boolean;
   /** Dispositivos sincronizados de la empresa (sin contar dados de baja). */
   dispositivos: number;
   comerciales: {
     cuentas_a_cobrar: number;
-    cuentas_maximas: number;
+    cuentas_maximas: number | null;
     creadas_mes: number;
   };
   creado_en: string;
@@ -371,7 +373,9 @@ export interface ResellerDetail {
   email_contacto: string;
   sitio_web: string | null;
   estado: "activa" | "suspendida";
-  cuentas_max_crear_mensual: number;
+  /** `null` = sin límite mensual de creación. */
+  cuentas_max_crear_mensual: number | null;
+  sin_limite_creacion: boolean;
   /** Control interno: exige licencias del servicio básico antes de crear Cuentas. */
   validar_licencias_disponibles: boolean;
   /** Módulo de cuentas de prueba (HU-P01). */
@@ -386,7 +390,7 @@ export interface ResellerDetail {
   /** Límites visibles antes de crear una Cuenta (TAREA 1). */
   comerciales: {
     cuentas_a_cobrar: number;
-    cuentas_maximas: number;
+    cuentas_maximas: number | null;
     creadas_mes: number;
   };
   modalidad_comercial: {
@@ -437,9 +441,10 @@ export interface ResellerMetrics {
   referencias: {
     total_cuentas: number;
     cuentas_activas: number;
-    cuentas_maximas: number;
+    cuentas_maximas: number | null;
     cuentas_a_cobrar: number;
-    cuentas_max_crear_mensual: number;
+    cuentas_max_crear_mensual: number | null;
+    sin_limite_creacion: boolean;
     tope_cuentas_activas: number | null;
     tipo_modalidad: string | null;
     ritmo_incremento: number | null;

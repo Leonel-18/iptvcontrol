@@ -29,16 +29,19 @@ export const AccountLimitsPanel = ({ variante = "tarjeta" }: { variante?: "tarje
   // Las Cuentas cerradas (ya borradas en el proveedor) NO ocupan capacidad:
   // "actuales" son las que siguen activas.
   const actuales = resumen.cuentas_activas;
-  const disponibles = Math.max(0, limite - actuales);
+  const disponibles = limite === null ? null : Math.max(0, limite - actuales);
 
   const limiteMes = cuentas_max_crear_mensual;
-  const disponiblesMes = Math.max(0, limiteMes - comerciales.creadas_mes);
-  const alcanzoTotal = limite > 0 && actuales >= limite;
-  const cercaTotal = !alcanzoTotal && limite > 0 && actuales >= limite - 2;
-  const alcanzoMes = limiteMes > 0 && comerciales.creadas_mes >= limiteMes;
-  const cercaMes = !alcanzoMes && limiteMes > 0 && comerciales.creadas_mes >= limiteMes - 2;
+  const disponiblesMes =
+    limiteMes === null ? null : Math.max(0, limiteMes - comerciales.creadas_mes);
+  const alcanzoTotal = limite !== null && limite > 0 && actuales >= limite;
+  const cercaTotal = !alcanzoTotal && limite !== null && limite > 0 && actuales >= limite - 2;
+  const alcanzoMes =
+    limiteMes !== null && limiteMes > 0 && comerciales.creadas_mes >= limiteMes;
+  const cercaMes =
+    !alcanzoMes && limiteMes !== null && limiteMes > 0 && comerciales.creadas_mes >= limiteMes - 2;
 
-  const celdas = (label: string, valor: number) => (
+  const celdas = (label: string, valor: number | string) => (
     <div className="flex flex-col">
       <span className="font-mono text-2xs uppercase tracking-wide texto-suave">{label}</span>
       <span className="text-base font-semibold tabular-nums">{valor}</span>
@@ -48,13 +51,13 @@ export const AccountLimitsPanel = ({ variante = "tarjeta" }: { variante?: "tarje
   const contenido = (
     <>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        {celdas("Límite de cuentas", limite)}
+        {celdas("Límite de cuentas", limite === null ? "Sin límite" : limite)}
         {celdas("Cuentas actuales", actuales)}
-        {celdas("Disponibles", disponibles)}
+        {celdas("Disponibles", disponibles === null ? "Sin límite" : disponibles)}
         <div className="h-8 w-px bg-[rgb(var(--borde))]" aria-hidden />
-        {celdas("Máx. crear / mes", limiteMes)}
+        {celdas("Máx. crear / mes", limiteMes === null ? "Sin límite" : limiteMes)}
         {celdas("Creadas este mes", comerciales.creadas_mes)}
-        {celdas("Disponibles este mes", disponiblesMes)}
+        {celdas("Disponibles este mes", disponiblesMes === null ? "Sin límite" : disponiblesMes)}
       </div>
       {(alcanzoTotal || cercaTotal) && (
         <Alert tone={alcanzoTotal ? "danger" : "warning"} className="mt-3">

@@ -10,6 +10,7 @@ import {
   ExportCsvButton,
   PageHeader,
   ResellerStatusBadge,
+  SinLimiteBadge,
 } from '@/components/common';
 import { PackCountBadges } from '@/components/ServiceSummaryTable';
 import { ResellerForm } from './ResellerForm';
@@ -131,7 +132,7 @@ export const ResellerList = () => {
                     <span className="text-sm">
                       {empresa.modalidad_comercial
                         ? `${traducir(commercialPlanTypeLabels, empresa.modalidad_comercial.tipo)} · ${empresa.modalidad_comercial.escala}`
-                        : 'Sin asignar'}
+                        : 'Sin modalidad (sin cobro)'}
                     </span>
                   </TD>
                   <TD>
@@ -154,10 +155,18 @@ export const ResellerList = () => {
                     />
                   </TD>
                   <TD align="right">
-                    <span className="tabular-nums">{empresa.comerciales.cuentas_maximas}</span>
+                    {empresa.comerciales.cuentas_maximas === null ? (
+                      <SinLimiteBadge />
+                    ) : (
+                      <span className="tabular-nums">{empresa.comerciales.cuentas_maximas}</span>
+                    )}
                   </TD>
                   <TD align="right">
-                    <span className="tabular-nums">{empresa.cuentas_max_crear_mensual}</span>
+                    {empresa.sin_limite_creacion ? (
+                      <SinLimiteBadge />
+                    ) : (
+                      <span className="tabular-nums">{empresa.cuentas_max_crear_mensual}</span>
+                    )}
                   </TD>
                   <TD align="right">
                     <span className="tabular-nums">{empresa.cantidad_clientes}</span>

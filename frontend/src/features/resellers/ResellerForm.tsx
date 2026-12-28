@@ -40,6 +40,8 @@ export const ResellerForm = ({
     email_contacto: '',
     sitio_web: '',
     modalidad_comercial_id: '',
+    cuentas_max_crear_mensual: '10',
+    sin_limite_creacion: false,
   });
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [invitacion, setInvitacion] = useState<InvitationResult | null>(null);
@@ -65,7 +67,10 @@ export const ResellerForm = ({
           telefono_contacto: valores.telefono_contacto.trim(),
           email_contacto: valores.email_contacto.trim().toLowerCase(),
           sitio_web: valores.sitio_web.trim() || undefined,
-          modalidad_comercial_id: valores.modalidad_comercial_id || undefined,
+          modalidad_comercial_id: valores.modalidad_comercial_id || null,
+          cuentas_max_crear_mensual: valores.sin_limite_creacion
+            ? null
+            : Number(valores.cuentas_max_crear_mensual),
         },
       }),
     onSuccess: (resultado) => {
@@ -77,7 +82,7 @@ export const ResellerForm = ({
     onError: (causa: ApiError) => toast.error(causa.message),
   });
 
-  const actualizar = (clave: keyof typeof valores, valor: string) => {
+  const actualizar = (clave: keyof typeof valores, valor: string | boolean) => {
     setValores((actual) => ({ ...actual, [clave]: valor }));
     setErrores((actual) => ({ ...actual, [clave]: '' }));
   };
@@ -98,6 +103,12 @@ export const ResellerForm = ({
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valores.email_contacto.trim())) {
       nuevos.email_contacto = 'Ingrese un correo válido: va a ser el usuario de acceso.';
+    }
+    if (!valores.sin_limite_creacion) {
+      const limite = Number(valores.cuentas_max_crear_mensual);
+      if (!Number.isInteger(limite) || limite < 0 || limite > 10000) {
+        nuevos.cuentas_max_crear_mensual = 'Ingrese un entero entre 0 y 10000.';
+      }
     }
     setErrores(nuevos);
     return Object.keys(nuevos).length === 0;
@@ -264,7 +275,7 @@ export const ResellerForm = ({
                 id="modalidad"
                 value={valores.modalidad_comercial_id}
                 onChange={(valor) => actualizar('modalidad_comercial_id', valor)}
-                placeholder={modalidades.isLoading ? 'Cargando…' : 'Sin asignar'}
+                placeholder={modalidades.isLoading ? 'Cargando…' : 'Sin modalidad (sin cobro)'}
                 opciones={(modalidades.data?.data ?? []).map((modalidad) => ({
                   value: modalidad.id,
                   label: `${traducir(commercialPlanTypeLabels, modalidad.tipo)} · ${modalidad.escala}`,
@@ -272,6 +283,45 @@ export const ResellerForm = ({
                 }))}
               />
             </Field>
+
+            <label
+              htmlFor="alta-sin-limite"
+              className="flex items-start gap-3 rounded-lg border px-3 py-2 sm:col-span-2"
+            >
+              <input
+                id="alta-sin-limite"
+                type="checkbox"
+                checked={valores.sin_limite_creacion}
+                onChange={(evento) => actualizar('sin_limite_creacion', evento.target.checked)}
+                className="mt-0.5 size-4 shrink-0 accent-azure-500"
+              />
+              <span>
+                <span className="block text-sm font-semibold">Sin límite de creación mensual</span>
+                <span className="block text-xs text-navy-500 dark:text-navy-400">
+                  La empresa puede crear Cuentas sin tope por mes calendario.
+                </span>
+              </span>
+            </label>
+
+            {!valores.sin_limite_creacion ? (
+              <Field
+                label="Cuentas máx. a crear mensualmente"
+                htmlFor="alta-limite-mensual"
+                required
+                error={errores.cuentas_max_crear_mensual}
+                help="Por defecto 10. Aplica al mes calendario argentino."
+                className="sm:col-span-2"
+              >
+                <Input
+                  id="alta-limite-mensual"
+                  type="number"
+                  min={0}
+                  max={10000}
+                  value={valores.cuentas_max_crear_mensual}
+                  onChange={(evento) => actualizar('cuentas_max_crear_mensual', evento.target.value)}
+                />
+              </Field>
+            ) : null}
           </div>
 
           <div className="flex justify-end gap-2">
