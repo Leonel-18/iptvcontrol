@@ -52,6 +52,18 @@ export class RevendedorasController {
         { encabezado: 'Estado', valor: (fila) => fila.estado },
         { encabezado: 'Modalidad', valor: (fila) => fila.modalidad_comercial?.tipo ?? '' },
         { encabezado: 'Escala', valor: (fila) => fila.modalidad_comercial?.escala ?? '' },
+        {
+          encabezado: 'Cuentas máximas',
+          valor: (fila) =>
+            fila.comerciales.cuentas_maximas === null
+              ? 'Sin límite'
+              : fila.comerciales.cuentas_maximas,
+        },
+        {
+          encabezado: 'Máx. crear / mes',
+          valor: (fila) =>
+            fila.sin_limite_creacion ? 'Sin límite' : fila.cuentas_max_crear_mensual,
+        },
         { encabezado: 'Cuentas', valor: (fila) => fila.cantidad_cuentas },
         {
           encabezado: 'Packs',

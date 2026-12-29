@@ -355,6 +355,69 @@ describe('RevendedorasService', () => {
     );
   });
 
+  it('permite al Operador dejar una Empresa sin límite mensual y lo audita con valor nuevo null', async () => {
+    const anterior = {
+      id: 'empresa-1',
+      operadorPrincipalId: 'operador-1',
+      razonSocial: 'ISP Demo',
+      cuit: '30716009226',
+      direccion: 'Calle 1',
+      nombreContacto: 'Ana',
+      apellidoContacto: 'Perez',
+      telefonoContacto: '2611234567',
+      emailContacto: 'contacto@isp.com',
+      sitioWeb: null,
+      cuentasMaxCrearMensual: 10,
+      validarLicenciasDisponibles: false,
+      estado: 'activa',
+      pruebasHabilitadas: false,
+      pruebasCupoMensual: 0,
+      pruebasDuracionDias: 0,
+      pruebasExtrasPeriodo: 0,
+      pruebasAvisosDias: [] as number[],
+    };
+    const update = jest.fn().mockResolvedValue({ ...anterior, cuentasMaxCrearMensual: null });
+    const tx = { empresaRevendedora: { update } };
+    const prisma = {
+      db: {
+        empresaRevendedora: {
+          findUnique: jest.fn().mockResolvedValue(anterior),
+          findFirst: jest.fn(),
+        },
+      },
+      transaction: jest.fn((callback: (cliente: unknown) => unknown) => callback(tx)),
+    };
+    const registrarEnTx = jest.fn().mockResolvedValue(undefined);
+    const service = new RevendedorasService(
+      prisma as never,
+      { registrarEnTx } as never,
+      { operadorPrincipalId: 'operador-1', esOperador: true } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    jest.spyOn(service, 'obtener').mockResolvedValue({ id: 'empresa-1' } as never);
+
+    await service.actualizar('empresa-1', { cuentas_max_crear_mensual: null });
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'empresa-1' },
+      data: expect.objectContaining({ cuentasMaxCrearMensual: null }),
+    });
+    expect(registrarEnTx).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        accion: 'actualizacion_empresa_revendedora',
+        detalle: expect.objectContaining({
+          cambios: expect.objectContaining({
+            cuentas_max_crear_mensual: { anterior: 10, nuevo: null },
+          }),
+        }),
+      }),
+    );
+  });
+
   it('impide a la Empresa Revendedora cambiar el control de licencias o las pruebas', async () => {
     const service = new RevendedorasService(
       {} as never,
@@ -452,9 +515,57 @@ describe('RevendedorasService', () => {
       cuentas_activas: 2,
       cuentas_maximas: 13,
       cuentas_a_cobrar: 2,
+      cuentas_max_crear_mensual: 10,
+      sin_limite_creacion: false,
       tope_cuentas_activas: 50,
       tipo_modalidad: 'menudeo',
     });
+  });
+
+  it('permite dejar una Empresa sin modalidad comercial (sin cobro) y lo audita', async () => {
+    const empresa = {
+      id: 'empresa-1',
+      operadorPrincipalId: 'operador-1',
+      creadoEn: new Date('2026-01-10T12:00:00Z'),
+      modalidadComercialId: 'modalidad-1',
+      modalidadComercial: {
+        id: 'modalidad-1',
+        tipo: 'menudeo',
+        escala: '1-10',
+        precioPorCuenta: 100,
+      },
+    };
+    const update = jest.fn().mockResolvedValue(empresa);
+    const tx = { empresaRevendedora: { update } };
+    const prisma = {
+      db: { empresaRevendedora: { findUnique: jest.fn().mockResolvedValue(empresa) } },
+      transaction: jest.fn((callback: (cliente: unknown) => unknown) => callback(tx)),
+    };
+    const registrarEnTx = jest.fn().mockResolvedValue(undefined);
+    const service = new RevendedorasService(
+      prisma as never,
+      { registrarEnTx } as never,
+      { operadorPrincipalId: 'operador-1', esOperador: true } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    jest.spyOn(service, 'obtener').mockResolvedValue({ id: 'empresa-1' } as never);
+
+    await service.cambiarModalidad('empresa-1', { modalidad_comercial_id: null });
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'empresa-1' },
+      data: { modalidadComercialId: null, modalidadAsignadaEn: null },
+    });
+    expect(registrarEnTx).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        accion: 'cambio_modalidad_comercial',
+        detalle: expect.objectContaining({ nueva: null, motivo: null }),
+      }),
+    );
   });
 
   it('lista las Cuentas activas y sus packs, sin contar las cerradas', async () => {
@@ -516,6 +627,8 @@ describe('RevendedorasService', () => {
     expect(resultado.data[0].cantidad_cuentas).toBe(3);
     // Las cerradas no se muestran, pero siguen contando para el máximo histórico.
     expect(resultado.data[0].comerciales.cuentas_maximas).toBe(22);
+    expect(resultado.data[0].cuentas_max_crear_mensual).toBe(10);
+    expect(resultado.data[0].sin_limite_creacion).toBe(false);
     expect(prisma.db.cuenta.groupBy).toHaveBeenCalledWith({
       by: ['empresaRevendedoraId', 'servicios'],
       where: {
@@ -523,6 +636,67 @@ describe('RevendedorasService', () => {
         estado: 'activa',
       },
       _count: { _all: true },
+    });
+  });
+
+  it('expone sin límite de creación y sin cobro cuando la Empresa no tiene tope ni modalidad', async () => {
+    const prisma = {
+      db: {
+        empresaRevendedora: {
+          count: jest.fn().mockResolvedValue(1),
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: 'empresa-1',
+              razonSocial: 'Empresa libre',
+              cuit: '20123456789',
+              emailContacto: 'empresa@isp.com',
+              telefonoContacto: '2615550000',
+              nombreContacto: 'Ana',
+              apellidoContacto: 'Pérez',
+              sitioWeb: null,
+              estado: 'activa',
+              modalidadComercial: null,
+              modalidadAsignadaEn: null,
+              cuentasMaxCrearMensual: null,
+              creadoEn: new Date('2026-01-01T12:00:00Z'),
+              _count: { cuentas: 12, clientesFinales: 0 },
+            },
+          ]),
+        },
+        cuenta: {
+          groupBy: jest.fn().mockResolvedValue([]),
+        },
+      },
+      transactionComoOperador: jest.fn().mockResolvedValue([
+        {
+          empresa_revendedora_id: 'empresa-1',
+          total_cuentas: 12n,
+          creadas_mes_sistema: 0n,
+          cuentas_activas: 3n,
+          dispositivos: 0n,
+        },
+      ]),
+    };
+    const service = new RevendedorasService(
+      prisma as never,
+      {} as never,
+      { operadorPrincipalId: 'operador-1' } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const resultado = await service.listar({ page: 1, per_page: 25 } as never);
+
+    expect(resultado.data[0]).toMatchObject({
+      cuentas_max_crear_mensual: null,
+      sin_limite_creacion: true,
+      comerciales: {
+        cuentas_maximas: null,
+        cuentas_a_cobrar: 0,
+        creadas_mes: 0,
+      },
     });
   });
 });

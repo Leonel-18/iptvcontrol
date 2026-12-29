@@ -182,45 +182,43 @@ export const ResellerDetail = () => {
           </CardHeader>
           <CardContent>
             {data.modalidad_comercial ? (
-              <>
-                <dl className="divide-y divide-[rgb(var(--borde))]">
-                  <DetailRow etiqueta="Modalidad">
-                    {traducir(commercialPlanTypeLabels, data.modalidad_comercial.tipo)}
+              <dl className="divide-y divide-[rgb(var(--borde))]">
+                <DetailRow etiqueta="Modalidad">
+                  {traducir(commercialPlanTypeLabels, data.modalidad_comercial.tipo)}
+                </DetailRow>
+                <DetailRow etiqueta="Escala">
+                  <span className="id-tecnico">{data.modalidad_comercial.escala}</span>
+                </DetailRow>
+                <DetailRow etiqueta="Precio por cuenta">
+                  {formatearImporte(data.modalidad_comercial.precio_por_cuenta)}
+                </DetailRow>
+                {data.modalidad_comercial.ritmo_incremento ? (
+                  <DetailRow etiqueta="Incremento mensual">
+                    {data.modalidad_comercial.ritmo_incremento} cuentas por mes
                   </DetailRow>
-                  <DetailRow etiqueta="Escala">
-                    <span className="id-tecnico">{data.modalidad_comercial.escala}</span>
+                ) : null}
+                {data.modalidad_comercial.tope_cuentas_activas ? (
+                  <DetailRow etiqueta="Límite de cuentas activas">
+                    {data.modalidad_comercial.tope_cuentas_activas ?? 'Sin límite configurado'}
                   </DetailRow>
-                  <DetailRow etiqueta="Precio por cuenta">
-                    {formatearImporte(data.modalidad_comercial.precio_por_cuenta)}
-                  </DetailRow>
-                  {data.modalidad_comercial.ritmo_incremento ? (
-                    <DetailRow etiqueta="Incremento mensual">
-                      {data.modalidad_comercial.ritmo_incremento} cuentas por mes
-                    </DetailRow>
-                  ) : null}
-                  {data.modalidad_comercial.tope_cuentas_activas ? (
-                    <DetailRow etiqueta="Límite de cuentas activas">
-                      {data.modalidad_comercial.tope_cuentas_activas ?? 'Sin límite configurado'}
-                    </DetailRow>
-                  ) : null}
-                </dl>
-
-                <div className="mt-4 grid grid-cols-2 gap-3 border-t pt-4">
-                  <MiniStat etiqueta="Creadas este mes" valor={data.comerciales.creadas_mes} />
-                  <MiniStat etiqueta="Máx. a crear por mes" valor={data.cuentas_max_crear_mensual} />
-                  <MiniStat
-                    etiqueta="Capacidad total del mes"
-                    valor={data.comerciales.cuentas_maximas}
-                  />
-                  <MiniStat etiqueta="A cobrar del mes" valor={data.comerciales.cuentas_a_cobrar} />
-                </div>
-              </>
+                ) : null}
+              </dl>
             ) : (
-              <Alert tone="warning">
-                Esta empresa todavía no tiene modalidad asignada, así que no ve precios en su panel.
-                Asígnele una para completar el alta.
+              <Alert tone="info" titulo="Sin modalidad comercial">
+                Esta empresa no tiene modalidad asignada: no se calcula cobro ni ve precios en su
+                panel. Puede asignarle una o dejarla sin cobro.
               </Alert>
             )}
+
+            <div className="mt-4 grid grid-cols-2 gap-3 border-t pt-4">
+              <MiniStat etiqueta="Creadas este mes" valor={data.comerciales.creadas_mes} />
+              <MiniStat etiqueta="Máx. a crear por mes" valor={data.cuentas_max_crear_mensual} />
+              <MiniStat
+                etiqueta="Capacidad total del mes"
+                valor={data.comerciales.cuentas_maximas}
+              />
+              <MiniStat etiqueta="A cobrar del mes" valor={data.comerciales.cuentas_a_cobrar} />
+            </div>
 
             <div className="mt-4 border-t pt-4">
               <dl>
@@ -401,11 +399,13 @@ export const ResellerDetail = () => {
   );
 };
 
-/** Dato comercial compacto del bloque de modalidad y límites. */
-const MiniStat = ({ etiqueta, valor }: { etiqueta: string; valor: number }) => (
+/** Dato comercial compacto del bloque de modalidad y límites. `null` = sin tope. */
+const MiniStat = ({ etiqueta, valor }: { etiqueta: string; valor: number | null }) => (
   <div className="superficie-2 rounded-lg border px-3 py-2">
     <p className="text-2xs texto-suave">{etiqueta}</p>
-    <p className="mt-0.5 font-display text-lg font-bold tabular-nums">{formatearNumero(valor)}</p>
+    <p className="mt-0.5 font-display text-lg font-bold tabular-nums">
+      {valor === null ? 'Sin límite' : formatearNumero(valor)}
+    </p>
   </div>
 );
 
@@ -424,8 +424,9 @@ const ChangePlanDialog = ({
   abierto: boolean;
   onCambio: (abierto: boolean) => void;
 }) => {
+  const SIN_MODALIDAD = 'sin-modalidad';
   const queryClient = useQueryClient();
-  const [modalidadId, setModalidadId] = useState(actualId ?? '');
+  const [modalidadId, setModalidadId] = useState(actualId ?? SIN_MODALIDAD);
   const [motivo, setMotivo] = useState('');
 
   const modalidades = useQuery({
@@ -440,7 +441,10 @@ const ChangePlanDialog = ({
     mutationFn: () =>
       api(`/resellers/${empresaId}/commercial-plan`, {
         metodo: 'POST',
-        body: { modalidad_comercial_id: modalidadId, motivo: motivo.trim() || undefined },
+        body: {
+          modalidad_comercial_id: modalidadId === SIN_MODALIDAD ? null : modalidadId,
+          motivo: motivo.trim() || undefined,
+        },
       }),
     onSuccess: () => {
       toast.success('Modalidad comercial actualizada');
@@ -455,7 +459,7 @@ const ChangePlanDialog = ({
     <Dialog open={abierto} onOpenChange={onCambio}>
       <DialogContent
         titulo="Cambiar la modalidad comercial"
-        descripcion="Aplica tanto para bajar como para subir de escala, según lo pactado con la empresa."
+        descripcion="Aplica tanto para bajar como para subir de escala, o para dejar la empresa sin modalidad (sin cobro)."
       >
         <div className="space-y-4">
           <Field label="Modalidad" htmlFor="modalidad-nueva" required>
@@ -464,11 +468,18 @@ const ChangePlanDialog = ({
               value={modalidadId}
               onChange={setModalidadId}
               placeholder={modalidades.isLoading ? 'Cargando…' : 'Seleccione una modalidad'}
-              opciones={(modalidades.data?.data ?? []).map((modalidad) => ({
-                value: modalidad.id,
-                label: `${traducir(commercialPlanTypeLabels, modalidad.tipo)} · ${modalidad.escala}`,
-                help: formatearImporte(modalidad.precio_por_cuenta),
-              }))}
+              opciones={[
+                {
+                  value: SIN_MODALIDAD,
+                  label: 'Sin modalidad (sin cobro)',
+                  help: 'La empresa no entra en ninguna modalidad comercial.',
+                },
+                ...(modalidades.data?.data ?? []).map((modalidad) => ({
+                  value: modalidad.id,
+                  label: `${traducir(commercialPlanTypeLabels, modalidad.tipo)} · ${modalidad.escala}`,
+                  help: formatearImporte(modalidad.precio_por_cuenta),
+                })),
+              ]}
             />
           </Field>
 
@@ -492,7 +503,11 @@ const ChangePlanDialog = ({
             <Button
               variant="primary"
               onClick={() => cambiar.mutate()}
-              disabled={!modalidadId || modalidadId === actualId || cambiar.isPending}
+              disabled={
+                !modalidadId ||
+                modalidadId === (actualId ?? SIN_MODALIDAD) ||
+                cambiar.isPending
+              }
             >
               {cambiar.isPending ? 'Aplicando…' : 'Aplicar cambio'}
             </Button>

@@ -18,6 +18,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
 
@@ -87,11 +88,23 @@ export class CrearRevendedoraDto {
   @ApiPropertyOptional({
     description:
       'Modalidad comercial asignada. La define el Operador Principal; la Empresa Revendedora no ' +
-      'puede autogestionarla.',
+      'puede autogestionarla. Omitir o `null` = sin modalidad (sin cobro).',
+    nullable: true,
   })
   @IsOptional()
   @IsUUID()
-  modalidad_comercial_id?: string;
+  modalidad_comercial_id?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Cuentas máximas a crear por mes. `null` = sin límite; omitir usa el default (10).',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10000)
+  cuentas_max_crear_mensual?: number | null;
 }
 
 export class ActualizarRevendedoraDto {
@@ -109,12 +122,15 @@ export class ActualizarRevendedoraDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(6, 30) telefono_contacto?: string;
   @ApiPropertyOptional() @IsOptional() @IsEmail() @MaxLength(160) email_contacto?: string;
   @ApiPropertyOptional() @IsOptional() @IsUrl({ require_protocol: false }) sitio_web?: string;
-  @ApiPropertyOptional({ description: 'Cuentas máximas a crear mensualmente (default 10).' })
+  @ApiPropertyOptional({
+    description: 'Cuentas máximas a crear mensualmente (default 10). `null` = sin límite.',
+    nullable: true,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(10000)
-  cuentas_max_crear_mensual?: number;
+  cuentas_max_crear_mensual?: number | null;
 
   @ApiPropertyOptional({
     description:
@@ -181,9 +197,13 @@ export class ActualizarRevendedoraDto {
  * elección libre de la Empresa Revendedora.
  */
 export class CambiarModalidadDto {
-  @ApiProperty({ description: 'Modalidad comercial a aplicar.' })
+  @ApiProperty({
+    description: 'Modalidad comercial a aplicar. `null` = sin modalidad (sin cobro).',
+    nullable: true,
+  })
+  @ValidateIf((_, value) => value !== null)
   @IsUUID()
-  modalidad_comercial_id!: string;
+  modalidad_comercial_id!: string | null;
 
   @ApiPropertyOptional({ description: 'Motivo del cambio, para el registro de auditoría.' })
   @IsOptional()

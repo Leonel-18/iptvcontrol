@@ -165,7 +165,9 @@ export const ResellerAccountsChart = ({ empresaId }: { empresaId: string }) => {
     const maxLineaBase = valoresLinea.length ? Math.max(...valoresLinea) : 0;
     let maxPrimario = maxLineaBase;
     if (mostrarLimites && referencias) {
-      maxPrimario = Math.max(maxPrimario, referencias.cuentas_maximas);
+      if (referencias.cuentas_maximas !== null) {
+        maxPrimario = Math.max(maxPrimario, referencias.cuentas_maximas);
+      }
       if (referencias.tope_cuentas_activas) {
         maxPrimario = Math.max(maxPrimario, referencias.tope_cuentas_activas);
       }
@@ -354,11 +356,13 @@ export const ResellerAccountsChart = ({ empresaId }: { empresaId: string }) => {
               {/* Referencias comerciales (vigentes, no históricas) */}
               {mostrarLimites && referencias
                 ? [
-                    {
-                      valor: referencias.cuentas_maximas,
-                      color: '#E8A93A',
-                      etiqueta: 'Máximo permitido',
-                    },
+                    referencias.cuentas_maximas !== null
+                      ? {
+                          valor: referencias.cuentas_maximas,
+                          color: '#E8A93A',
+                          etiqueta: 'Máximo permitido',
+                        }
+                      : null,
                     referencias.tope_cuentas_activas
                       ? {
                           valor: referencias.tope_cuentas_activas,
@@ -544,8 +548,12 @@ export const ResellerAccountsChart = ({ empresaId }: { empresaId: string }) => {
             {series.altas ? (
               <p className="text-2xs texto-suave">
                 Las altas del período van en una franja aparte, con su propia escala.
-                {referencias && referencias.cuentas_maximas > 0
-                  ? ` El máximo permitido hoy es ${formatearNumero(referencias.cuentas_maximas)} cuentas.`
+                {referencias
+                  ? referencias.sin_limite_creacion
+                    ? ' Sin límite de creación mensual.'
+                    : referencias.cuentas_maximas !== null && referencias.cuentas_maximas > 0
+                      ? ` El máximo permitido hoy es ${formatearNumero(referencias.cuentas_maximas)} cuentas.`
+                      : ''
                   : ''}
               </p>
             ) : null}

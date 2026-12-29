@@ -268,6 +268,11 @@ export const ResellerStatusBadge = ({ estado }: { estado: string }) => (
   </Badge>
 );
 
+/** Marca visual para una Empresa sin tope (límite `null` en la API). */
+export const SinLimiteBadge = ({ texto = "Sin límite" }: { texto?: string }) => (
+  <Badge tone="info">{texto}</Badge>
+);
+
 export const TeamMemberStatusBadge = ({ estado }: { estado: string }) => (
   <Badge tone={tonoPorEstado[estado] ?? "neutral"}>
     {traducir(teamMemberStatusLabels, estado)}

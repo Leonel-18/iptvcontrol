@@ -721,8 +721,9 @@ export class CuentasProvisioningService {
 
   /**
    * Valida el límite mensual de creación de Cuentas de la Empresa Revendedora
-   * (`cuentas_max_crear_mensual`, default 10). Se evalúa por mes calendario AR
-   * y sólo cuentan las Cuentas creadas por IPTVControl (`procedencia =
+   * (`cuentas_max_crear_mensual`, default 10). `null` = sin límite: no se
+   * evalúa cupo ni se toma el lock. Se evalúa por mes calendario AR y sólo
+   * cuentan las Cuentas creadas por IPTVControl (`procedencia =
    * 'creada_en_sistema'`) que siguen ACTIVAS: una Cuenta cerrada (ya borrada en
    * el Proveedor) libera su cupo y no impide crear otra. Las importadas del
    * Proveedor no consumen cupo.
@@ -735,8 +736,10 @@ export class CuentasProvisioningService {
     tx: TransactionClient,
     empresa: EmpresaRevendedora,
   ): Promise<void> {
-    const ahora = new Date();
+    // `null` = sin límite; si el campo no viniera cargado, se conserva el default 10.
+    if (empresa.cuentasMaxCrearMensual === null) return;
     const limite = empresa.cuentasMaxCrearMensual ?? 10;
+    const ahora = new Date();
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`mes:${empresa.id}:${ahora.getFullYear()}-${ahora.getMonth() + 1}`}))`;
 
     const creadasEnMes = await tx.cuenta.count({
